@@ -306,6 +306,22 @@ const canManage =
                 </div>
               </div>
             )}
+              {/* CASERNE AYANT PRIS EN CHARGE L'ALERTE */}
+              {isInProgress && caserneResponsable && (
+                <div className="mx-4 mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+
+                    <span className="text-xs font-bold text-emerald-800">
+                      Alerte prise en charge par
+                    </span>
+                  </div>
+
+                  <p className="mt-2 text-sm font-extrabold text-emerald-900">
+                    {caserneResponsable}
+                  </p>
+                </div>
+              )}
 
             {/* DESCRIPTION */}
             <Section label="Nature de l'incident">
