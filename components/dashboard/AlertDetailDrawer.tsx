@@ -95,11 +95,59 @@ export default function AlertDetailDrawer({
     0;
 
   // Récupération des données de transfert (émetteur & destinataire)
-  const isTransferred =
-    alert.status === "TRANSFERRED" || alert.status === "transferee";
+ 
   const caserneEmetteur = alert.caserneTransfertPar || currentCaserne;
   const caserneDestinataire =
     alert.caserneTransfertA || (alert as any).caserneDestinataire || "Inconnue";
+
+
+// Normalisation du statut de l'alerte pour comparaison
+    // =========================================================
+// GESTION DES DROITS D'ACTION SELON LA CASERNE
+// =========================================================
+
+// =========================================================
+// GESTION DES DROITS D'ACTION SELON LA CASERNE
+// =========================================================
+
+const normalizedStatus = String(alert.status || "")
+  .trim()
+  .toLowerCase();
+
+const isPending = normalizedStatus === "nouvelle";
+const isInProgress = normalizedStatus === "encours";
+const isTransferred = normalizedStatus === "transferred";
+const isFinished = normalizedStatus === "terminee";
+
+// Caserne responsable de l'alerte
+const caserneResponsable = isTransferred
+  ? String(
+      alert.caserneTransfertA ||
+      (alert as any).caserneDestinataire ||
+      ""
+    ).trim()
+  : String(alert.caserne || "").trim();
+
+// Comparaison des noms des casernes
+const currentCaserneNormalized = currentCaserne.trim().toLowerCase();
+const caserneResponsableNormalized = caserneResponsable.toLowerCase();
+
+const isResponsible =
+  currentCaserneNormalized !== "" &&
+  caserneResponsableNormalized !== "" &&
+  currentCaserneNormalized === caserneResponsableNormalized;
+
+// Autorisations
+const canAcceptOrRefuse = isPending && !caserneResponsable;
+
+// Transfert autorisé avant engagement
+const canTransferBeforeAcceptance = isPending;
+
+// Gestion après engagement ou transfert
+const canManage =
+  !isFinished &&
+  isResponsible &&
+  (isInProgress || isTransferred);
 
   // =========================================================
   // COORDONNÉES GPS
@@ -378,33 +426,71 @@ export default function AlertDetailDrawer({
           </div>
 
           {/* BOUTONS D'ACTION */}
-          <div className="sticky bottom-0 border-t border-slate-200 bg-white p-4 shadow-lg">
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() => onAccept(alert.id)}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition-all hover:bg-emerald-700 active:scale-95"
-              >
-                <CheckCircle2 className="h-5 w-5" />
-                <span>Engager</span>
-              </button>
+{/* ========================================================= */}
+{/* BOUTONS D'ACTION */}
+{/* ========================================================= */}
 
-              <button
-                onClick={() => setIsTransferModalOpen(true)}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 text-xs font-bold text-slate-700 transition-all hover:bg-slate-200 active:scale-95"
-              >
-                <ArrowRightLeft className="h-5 w-5 text-slate-600" />
-                <span>Transférer</span>
-              </button>
+{(canAcceptOrRefuse || canTransferBeforeAcceptance || canManage) && (
+  <div className="sticky bottom-0 border-t border-slate-200 bg-white p-4 shadow-lg">
 
-              <button
-                onClick={() => onRefuse(alert.id)}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-600 transition-all hover:bg-red-100 active:scale-95"
-              >
-                <XCircle className="h-5 w-5 text-red-600" />
-                <span>Refuser</span>
-              </button>
-            </div>
-          </div>
+    {/* AVANT ENGAGEMENT : ENGAGER, TRANSFÉRER ET REFUSER */}
+    {canAcceptOrRefuse && (
+      <div className="grid grid-cols-3 gap-2">
+
+        <button
+          onClick={() => onAccept(alert.id)}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition-all hover:bg-emerald-700 active:scale-95"
+        >
+          <CheckCircle2 className="h-5 w-5" />
+          <span>Engager</span>
+        </button>
+
+        <button
+          onClick={() => setIsTransferModalOpen(true)}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 text-xs font-bold text-slate-700 transition-all hover:bg-slate-200 active:scale-95"
+        >
+          <ArrowRightLeft className="h-5 w-5" />
+          <span>Transférer</span>
+        </button>
+
+        <button
+          onClick={() => onRefuse(alert.id)}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-600 transition-all hover:bg-red-100 active:scale-95"
+        >
+          <XCircle className="h-5 w-5" />
+          <span>Refuser</span>
+        </button>
+
+      </div>
+    )}
+
+    {/* APRÈS ENGAGEMENT OU TRANSFERT : TRANSFÉRER ET TERMINER */}
+    {canManage && (
+      <div className="grid grid-cols-2 gap-2">
+
+        <button
+          onClick={() => setIsTransferModalOpen(true)}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-100 py-2.5 text-xs font-bold text-slate-700 transition-all hover:bg-slate-200 active:scale-95"
+        >
+          <ArrowRightLeft className="h-5 w-5" />
+          <span>Transférer</span>
+        </button>
+
+        {onTerminate && (
+          <button
+            onClick={() => onTerminate(alert.id)}
+            className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition-all hover:bg-emerald-700 active:scale-95"
+          >
+            <CheckCircle2 className="h-5 w-5" />
+            <span>Terminer</span>
+          </button>
+        )}
+
+      </div>
+    )}
+
+  </div>
+)}
         </motion.div>
       </AnimatePresence>
 
